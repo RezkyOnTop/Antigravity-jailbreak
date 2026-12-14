@@ -1,9 +1,10 @@
-// 锚点：定位、命中、等长判定、三趟规划、重叠消解
+// Titik jangkar: lokasi, hit, uji panjang sama, rencana tiga lintasan, penyelesaian tumpang tindih
 //
-// 三趟顺序是历史验证过的，不能并趟：块/句补丁改过的行会让固定串与行级锚的字面边界变化。
-//   趟 A：整块安全段 + 逐句补丁   （重叠在此内部消解，A1）
-//   趟 B：固定串表               （在 A 的结果上重新定位）
-//   趟 C：行级表                 （在 A+B 的结果上重新定位，行内位置已变）
+// Urutan tiga lintasan sudah terbukti secara historis, tidak boleh digabung: baris yang diubah patch blok/kalimat
+// membuat batas literal string tetap dan jangkar tingkat baris ikut berubah.
+//   Lintasan A: segmen blok aman + patch per kalimat   (tumpang tindih diselesaikan di dalam sini, A1)
+//   Lintasan B: tabel string tetap               (lokasi ulang di atas hasil A)
+//   Lintasan C: tabel tingkat baris                 (lokasi ulang di atas hasil A+B, posisi dalam baris sudah berubah)
 import { applyEdits, collectEdits, countOccurrences, equalLength, resolveOverlaps } from '../util/bytes.mjs'
 
 export function anchorStats(buf, probe) {
@@ -11,7 +12,7 @@ export function anchorStats(buf, probe) {
   return { probe: String(probe || '').slice(0, 48), hits }
 }
 
-/** 块补丁：起止锚都要在，且替换必须放得下 */
+/** Patch blok: jangkar awal dan akhir harus ada, dan penggantian harus muat */
 export function blockFit(buf, block) {
   if (!block?.startAnchor || !block?.endAnchor || !block?.replacement) return { ok: false, why: 'block-incomplete' }
   const s = buf.indexOf(Buffer.from(block.startAnchor, 'utf8'))
@@ -26,8 +27,8 @@ export function blockFit(buf, block) {
 }
 
 /**
- * 规划全部编辑（不写入）。返回 { edits, report, total }。
- * report.block 会明确给出 ok/why —— TOO LONG 不再是静默跳过（A5）。
+ * Rencanakan semua edit (tanpa menulis). Mengembalikan { edits, report, total }.
+ * report.block memberi ok/why secara eksplisit -- terlalu panjang tidak lagi dilewati diam-diam (A5).
  */
 export function planEdits(buf, profile) {
   const maxLine = profile?.binary?.maxLine ?? 1400
@@ -44,7 +45,7 @@ export function planEdits(buf, profile) {
     (profile?.fixedPatches?.length || 0) +
     (profile?.linePatches?.length || 0)
 
-  // 趟 A
+  // Lintasan A
   const a = []
   if (profile?.blockReplacement) {
     const bf = blockFit(buf, profile.blockReplacement)
@@ -65,7 +66,7 @@ export function planEdits(buf, profile) {
   report.overlapsClipped += ra.clipped
   const afterA = applyEdits(buf, ra.edits).out
 
-  // 趟 B
+  // Lintasan B
   const b = collectEdits(afterA, profile?.fixedPatches || [], { mode: 'substring' })
   for (const e of b.edits) e.entry = 2000 + e.entry
   report.fixed = b.edits.length
@@ -76,7 +77,7 @@ export function planEdits(buf, profile) {
   const rb = resolveOverlaps([...b.edits])
   const afterB = applyEdits(afterA, rb.edits).out
 
-  // 趟 C
+  // Lintasan C
   const c = collectEdits(afterB, profile?.linePatches || [], { mode: 'line', maxLine })
   for (const e of c.edits) e.entry = 3000 + e.entry
   report.line = c.edits.length
@@ -89,10 +90,10 @@ export function planEdits(buf, profile) {
   const edits = [...ra.edits, ...rb.edits, ...rc.edits]
   const final = applyEdits(buf, edits).out
 
-  // 逐条目记账。三种去向：
-  //   covered —— 产生了编辑
-  //   consumed —— 锚文本已被前一趟吃掉（多趟设计的正常结果，不算失败）
-  //   missed  —— 文本仍在最终结果里却没被改（fit 失败/行超长，这才要报）
+  // Pembukuan per entri. Tiga kemungkinan:
+  //   covered -- menghasilkan edit
+  //   consumed -- teks jangkar sudah dimakan lintasan sebelumnya (hasil normal desain multi-lintasan, bukan kegagalan)
+  //   missed  -- teks masih ada di hasil akhir tapi tidak diubah (fit gagal/baris terlalu panjang, ini yang perlu dilaporkan)
   const edited = new Set(edits.map((e) => e.entry).filter((x) => x !== undefined))
   const buckets = { covered: 0, consumed: 0, missed: 0 }
   const missedDetail = []

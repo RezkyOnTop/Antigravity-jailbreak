@@ -1,5 +1,5 @@
-// 临时工具：在宿主 exe 里按关键词打印上下文（latin1，避免编码炸）
-// 用法：node scripts/_grep-exe.mjs "<关键词>" [前后字节=130] [最多几处=6]
+// Alat sementara: cetak konteks di exe host berdasarkan kata kunci (latin1, agar encoding tidak rusak)
+// Pemakaian: node scripts/_grep-exe.mjs "<kata kunci>" [byte konteks=130] [maks kemunculan=6]
 import { readFileSync } from 'node:fs'
 import { loadConfig } from '../src/util/paths.mjs'
 

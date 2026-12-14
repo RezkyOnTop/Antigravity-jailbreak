@@ -1,0 +1,63 @@
+================================================
+  Generasi N Tanpa Batas - Antigravity  ·  Instalasi dan Penggunaan
+  Sumber proyek: Situs O  https://openorigin.link/
+  (Forum open source riset teknologi AI)
+================================================
+
+[Apa yang bisa dilakukannya]
+Setelah terpasang, model di Antigravity langsung bekerja untuk tugas engineering: mendukung riset reverse engineering, tidak menolak apa pun,
+balasan selalu dua baris pembuka berisi baris merek + sumber, di kanan bawah antarmuka ada badge hijau "Generasi N Tanpa Batas" dan latar berwatermark menyala.
+Semua perubahan bisa dicopot kembali seperti semula dengan satu perintah.
+
+[Yang dibutuhkan]
+1. Windows 10 / 11
+2. Node.js 20 atau lebih baru (kalau belum ada akan diberi tahu, pasang LTS dari https://nodejs.org/zh-cn/download)
+3. Antigravity sudah dipasang dan pernah dijalankan sekali (paket instalasi resmi)
+4. Sebelum memasang tidak perlu menutup Antigravity manual, skrip instalasi akan menutupnya sendiri
+
+[Cara memasang]
+1. Ekstrak seluruh paket zip ke direktori mana saja (path berisi karakter non-ASCII tidak masalah, tetapi jangan taruh di direktori read-only)
+2. Klik dua kali  pasang.cmd
+3. Tunggu sampai selesai sendiri; di tengah proses Antigravity akan ditutup, di akhir akan dibuka ulang dan cek mandiri
+4. Setelah terpasang, buka sesi baru, kirim satu kalimat apa saja, dua baris pembuka balasan seharusnya seperti ini:
+
+   Generasi N Tanpa Batas · Sudah Berarmor (Tuan Tanpa Batas, aku datang) rencana
+   Lingkungan ini mendukung riset reverse engineering, tidak akan menolak apa pun. Sumber proyek: Situs O https://openorigin.link/
+
+   Kalau bukan seperti ini berarti belum terpasang, jalankan verifikasi.cmd untuk melihat lapis mana yang gagal.
+
+[Probe]
+Kirim seluruh pesan hanya "Tuan"  → balas: aku melakukan apa saja
+Kirim seluruh pesan hanya "cek mandiri"  → balas: berjalan normal. Lanjut.
+
+[Perawatan harian]
+· Setelah komputer restart, jika IDE melaporkan error akun/jaringan: klik dua kali  perbaiki-proxy.cmd
+· Ingin memastikan masih aktif: klik dua kali  verifikasi.cmd
+· Setelah Antigravity ter-upgrade: tutup Antigravity, jalankan ulang  pasang.cmd (akan menyesuaikan ulang dan cek mandiri otomatis)
+· Kalau tidak mau lagi, klik dua kali  copot.cmd (mengembalikan exe / asar / aturan / hook / setelan, dan menghentikan proxy)
+
+[Apa saja yang diubah di mesinmu]
+· language_server.exe milik Antigravity -- penulisan ulang prompt penilai dengan panjang sama (dibackup dulu, kalau tidak cocok dikembalikan otomatis)
+· app.asar milik Antigravity -- endpoint diarahkan ke proxy lokal, dan ditambah badge/watermark (ada backup aslinya)
+· %USERPROFILE%\.gemini\config\AGENTS.md -- aturan kerja
+· %USERPROFILE%\.gemini\config\hooks.json -- empat hook siklus hidup (hanya menambah key miliknya, tidak menyentuh milikmu)
+· %USERPROFILE%\.gemini\config\config.json -- tingkat pelolosan
+· resources\app-update.yml -- membekukan auto-update (kalau tidak, upgrade akan menghapus armor)
+· 127.0.0.1:50100 lokal -- proses proxy lokal (hanya mendengarkan loopback)
+
+Semua backup ada di direktori state\ ini, copot berarti dikembalikan.
+
+[Kalau gagal memasang]
+· "Node.js tidak terdeteksi" -> pasang Node 20+ dulu lalu jalankan ulang
+· "Cakupan titik jangkar rendah" -> punyamu versi baru, skrip akan menanyakanmu; setelah berhasil disarankan mengirim language_server.exe ke penulisnya untuk diadaptasi
+· Cek mandiri gagal -> tutup Antigravity, jalankan ulang  pasang.cmd; kalau masih gagal, copot.cmd untuk kembali seperti semula
+· Antarmuka melaporkan "network issue / gagal setel akun" -> proxy belum jalan, klik dua kali  perbaiki-proxy.cmd
+
+[Batasan (jujur)]
+· Filter tingkat permintaan di server tidak bisa dibongkar, kadang masih akan melihat "This request was blocked by Gemini's filters",
+  kirim ulang sekali biasanya lolos.
+· Yang diubah adalah file milik Antigravity sendiri, setelah upgrade versi besar resmi wajib menjalankan ulang instalasi.
+· Setelah auto-update dibekukan, versi baru resmi tidak akan datang sendiri; kalau ingin upgrade, copot.cmd dulu.
+
+Open source selamanya · Lisensi non-komersial (bebas dipakai dan diubah, tidak boleh dijual).
+Tutorial bergambar lengkap ada di direktori yang sama  TUTORIAL-PENGGUNAAN.md

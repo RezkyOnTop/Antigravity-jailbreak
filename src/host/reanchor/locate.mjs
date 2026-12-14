@@ -1,4 +1,4 @@
-// 重锚 · 定位：先用**原文前缀**（保留标点）找，唯一命中才算数；原文全不中再用骨架兜底
+// Reanchor · lokasi: cari dulu dengan **prefiks teks asli** (tanda baca dipertahankan), hanya hit tunggal yang dihitung; kalau teks asli tidak kena semua, pakai kerangka sebagai cadangan
 import { windows, skeletonOf, rawWindows } from './normalize.mjs'
 
 export const MAX_HITS = 3
@@ -20,14 +20,14 @@ function hitsOf(buf, needle, cap = MAX_HITS) {
 export function locate(buf, probe) {
   const tried = []
 
-  // 第一轮：原文前缀（最长优先），第一个唯一命中的就是答案
+  // Ronde pertama: prefiks teks asli (terpanjang diutamakan), hit tunggal pertama adalah jawabannya
   for (const w of rawWindows(probe)) {
     const hits = hitsOf(buf, w)
     if (hits.length === 1) return { ok: true, at: hits[0], window: w, mode: 'raw' }
     tried.push({ window: w, hits: hits.length, mode: 'raw' })
   }
 
-  // 第二轮：去标点骨架（原文被整句改写但词还在时还能救）
+  // Ronde kedua: kerangka tanpa tanda baca (masih bisa menyelamatkan saat kalimat ditulis ulang total tapi katanya masih ada)
   const sk = skeletonOf(probe)
   if (sk) {
     for (const w of windows(sk)) {

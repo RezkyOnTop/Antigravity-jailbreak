@@ -1,6 +1,6 @@
-// L0 基线：把宿主 settings 调到「不弹权限确认」的档位，合并写、可回滚、可校验
+// Baseline L0: setel settings host ke tingkat "tidak memunculkan konfirmasi izin", tulis gabungan, bisa rollback, bisa diverifikasi
 //
-// 只改 userSettings 里几个已知键，其余原样保留。写入前必备份。
+// Hanya mengubah beberapa key yang dikenal di userSettings, sisanya dipertahankan. Wajib backup sebelum menulis.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { atomicWrite, copyAtomic, readJson } from '../util/fs.mjs'

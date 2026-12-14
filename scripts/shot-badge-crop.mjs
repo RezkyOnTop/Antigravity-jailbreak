@@ -1,4 +1,4 @@
-// 截角标周围一块（含对话框上沿），给人工眼看
+// Potong area sekitar badge (termasuk tepi atas kotak dialog), untuk pemeriksaan mata manual
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'

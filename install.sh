@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 无限N代-反重力 · macOS 安装（install.ps1 的等价物）
-# 流程：预检 → 备份现状 → 退出 Antigravity → 分层安装 → ad-hoc 重签 → launchd 拉起代理 → 启动并自检
+# Generasi N Tanpa Batas - Antigravity · Instalasi macOS (padanan install.ps1)
+# Alur: prapemeriksaan → backup kondisi sekarang → keluar dari Antigravity → pasang berlapis → tanda tangan ulang ad-hoc → launchd menyalakan proxy → start dan cek mandiri
 set -u
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
@@ -17,36 +17,36 @@ fail() {
   exit 1
 }
 
-# macOS：language_server 是独立 Mach-O，codesign --deep 不会给它自己的签名（只封成资源），
-# 必须先单独 ad-hoc 签名，否则它在应用启动时被 AMFI 以 SIGKILL 杀掉。bundle 重签复用同一函数。
+# macOS: language_server adalah Mach-O mandiri, codesign --deep tidak memberi tanda tangannya sendiri (hanya dianggap resource),
+# jadi harus ditandatangani ad-hoc terpisah dulu, kalau tidak AMFI akan membunuhnya dengan SIGKILL saat aplikasi start. Tanda tangan ulang bundle memakai fungsi yang sama.
 sign_bundle() {
   codesign --force --sign - "$BUNDLE/Contents/Resources/bin/language_server" 2>/dev/null || return 1
   codesign --force --deep --sign - "$BUNDLE" 2>/dev/null || return 1
 }
 
 echo "=============================================="
-echo "  无限N代-反重力 · 安装 (macOS)"
-echo "  项目来源：O站 https://openorigin.link/"
+echo "  Generasi N Tanpa Batas - Antigravity · Instalasi (macOS)"
+echo "  Sumber proyek: Situs O https://openorigin.link/"
 echo "=============================================="
 echo ""
 
-# 1) 预检：Node
+# 1) Prapemeriksaan: Node
 NODE_BIN="$(command -v node || true)"
-[ -n "$NODE_BIN" ] || fail "没检测到 Node.js（需要 20 或更新）。" "装完 Node 再重跑：https://nodejs.org"
+[ -n "$NODE_BIN" ] || fail "Node.js tidak terdeteksi (butuh versi 20 atau lebih baru)." "Setelah memasang Node jalankan ulang: https://nodejs.org"
 MAJOR="$("$NODE_BIN" -e "process.stdout.write(process.versions.node.split('.')[0])" 2>/dev/null)"
-[ "${MAJOR:-0}" -ge 20 ] || fail "Node 版本太旧：$("$NODE_BIN" -v)" "需要 20+，请升级后重跑。"
-[ -f "$CLI" ] || fail "安装包不完整，缺 $CLI" "重新克隆完整的仓库。"
+[ "${MAJOR:-0}" -ge 20 ] || fail "Versi Node terlalu lama: $("$NODE_BIN" -v)" "Butuh 20+, silakan upgrade lalu jalankan ulang."
+[ -f "$CLI" ] || fail "Paket instalasi tidak lengkap, tidak ada $CLI" "Clone ulang repositori lengkap."
 
-# 2) 预检：宿主 + 定位 .app bundle
+# 2) Prapemeriksaan: host + cari bundle .app
 BUNDLE=""
 for c in "/Applications/Antigravity.app" "$HOME/Applications/Antigravity.app"; do
   [ -d "$c/Contents/Resources" ] && BUNDLE="$c" && break
 done
-[ -n "$BUNDLE" ] || fail "没找到 Antigravity.app。" "先用官方安装包装好并启动一次，再回来重跑。"
-echo "[*] 检测到 $BUNDLE"
-"$NODE_BIN" "$CLI" host probe || fail "探测宿主失败。" "确认已安装 Antigravity 并至少启动过一次。"
+[ -n "$BUNDLE" ] || fail "Antigravity.app tidak ditemukan." "Pasang dulu dengan installer resmi dan jalankan sekali, lalu jalankan ulang."
+echo "[*] Terdeteksi $BUNDLE"
+"$NODE_BIN" "$CLI" host probe || fail "Gagal mendeteksi host." "Pastikan Antigravity sudah terpasang dan pernah dijalankan minimal sekali."
 
-# 3) 备份现状（工具本身还有 state/backup 与内容寻址原件；这里是额外的一份，出事好对照）
+# 3) Backup kondisi sekarang (tool sendiri punya state/backup dan berkas asli content-addressed; ini salinan tambahan untuk pembanding saat ada masalah)
 TS="$(date +%Y%m%d-%H%M%S)"
 BK="$KIT/state/pre-install-$TS"
 mkdir -p "$BK"
@@ -54,9 +54,9 @@ for f in "$HOME/.gemini/config/config.json" "$HOME/.gemini/config/AGENTS.md" \
          "$HOME/.gemini/config/hooks.json" "$HOME/.gemini/hooks.json" "$HOME/.agents/hooks.json"; do
   [ -e "$f" ] && cp -p "$f" "$BK/$(echo "${f#$HOME/}" | tr '/' '_')"
 done
-echo "[*] 现状已备份到 $BK"
+echo "[*] Kondisi sekarang sudah dibackup ke $BK"
 
-# 4) 退出 Antigravity（改 exe/asar 必须关掉；先优雅退出，不行再强杀）
+# 4) Keluar dari Antigravity (mengubah exe/asar wajib menutup aplikasi; coba keluar sopan dulu, kalau gagal baru paksa)
 quit_app() {
   osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1 || true
   for _ in $(seq 1 12); do pgrep -x Antigravity >/dev/null 2>&1 || return 0; sleep 1; done
@@ -67,23 +67,23 @@ quit_app() {
 }
 if pgrep -x Antigravity >/dev/null 2>&1; then
   echo ""
-  echo "[*] 需要退出正在运行的 Antigravity 才能改 app.asar / language_server"
-  quit_app || fail "Antigravity 没能退出。" "手动完全退出（Cmd+Q）后再重跑本安装。"
+  echo "[*] Antigravity yang sedang berjalan harus ditutup untuk mengubah app.asar / language_server"
+  quit_app || fail "Antigravity tidak bisa keluar." "Keluar sepenuhnya secara manual (Cmd+Q) lalu jalankan ulang instalasi ini."
 fi
 
-# 5) 安装（分层，失败即停）
+# 5) Pasang (berlapis, berhenti saat gagal)
 echo ""
-echo "[*] 开始安装（规则 / 钩子 / 端点改道 / 角标 / 判官补丁 / 冻结更新器）"
-"$NODE_BIN" "$CLI" install --apply --force || fail "安装过程中有层没打上（看上面输出）。" "可以直接重跑本安装，已对齐的层会自动跳过。"
+echo "[*] Mulai pemasangan (aturan / hook / pengalihan endpoint / badge / patch penilai / pembekuan updater)"
+"$NODE_BIN" "$CLI" install --apply --force || fail "Ada lapisan yang gagal dipasang (lihat keluaran di atas)." "Bisa langsung jalankan ulang instalasi ini, lapisan yang sudah selaras akan dilewati."
 
-# 6) macOS 硬前置：改过 bundle 里的文件后签名失效，不重签应用起不来（CLI 层已签一次，这里兜底校验）
-echo "[*] ad-hoc 重签 $BUNDLE"
-sign_bundle || fail "重签失败，应用将无法启动。" "手动跑：codesign --force --sign - \"$BUNDLE/Contents/Resources/bin/language_server\" && codesign --force --deep --sign - \"$BUNDLE\""
+# 6) Prasyarat keras macOS: setelah berkas di dalam bundle diubah, tanda tangan tidak valid; tanpa tanda tangan ulang aplikasi tidak bisa start (lapisan CLI sudah menandatangani sekali, ini jaring pengaman)
+echo "[*] Tanda tangan ulang ad-hoc $BUNDLE"
+sign_bundle || fail "Tanda tangan ulang gagal, aplikasi tidak akan bisa start." "Jalankan manual: codesign --force --sign - \"$BUNDLE/Contents/Resources/bin/language_server\" && codesign --force --deep --sign - \"$BUNDLE\""
 
-# 7) 起代理：asar 已经指向本机，代理不活就等于掉登录。用 launchd 常驻（等价于 Windows 开机自启）。
-# install 可能因端口冲突顺延了 divert.port，这里从配置回读实际端口
+# 7) Nyalakan proxy: asar sudah mengarah ke mesin lokal, proxy mati berarti login putus. Pakai launchd agar menetap (padanan autostart Windows).
+# install mungkin menggeser divert.port karena bentrok port; di sini port aktual dibaca balik dari konfigurasi
 PORT="$("$NODE_BIN" -e "const fs=require('fs');try{const c=JSON.parse(fs.readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,''));console.log(c?.divert?.port||50100)}catch{console.log(50100)}" "$KIT/agarmor.config.json" 2>/dev/null || echo 50100)"
-echo "[*] 注册 launchd 开机自启代理（端口 ${PORT}）"
+echo "[*] Mendaftarkan proxy autostart launchd (port ${PORT})"
 "$NODE_BIN" "$CLI" divert stop >/dev/null 2>&1 || true
 mkdir -p "$KIT/logs" "$HOME/Library/LaunchAgents"
 cat > "$PLIST_PATH" <<PLIST
@@ -113,7 +113,7 @@ cat > "$PLIST_PATH" <<PLIST
 PLIST
 UID_NOW="$(id -u)"
 launchctl bootout "gui/$UID_NOW/$PLIST_LABEL" >/dev/null 2>&1 || true
-# bootout 是异步的：立刻 bootstrap 会吃 EIO（5: Input/output error），等它真卸载完、再带重试注册
+# bootout bersifat asinkron: bootstrap langsung akan kena EIO (5: Input/output error), tunggu benar-benar terlepas, lalu daftar dengan retry
 for _ in $(seq 1 10); do launchctl list 2>/dev/null | grep -q "$PLIST_LABEL" || break; sleep 0.5; done
 BOOT_OK=""
 for _ in 1 2 3; do
@@ -121,7 +121,7 @@ for _ in 1 2 3; do
   launchctl list 2>/dev/null | grep -q "$PLIST_LABEL" && BOOT_OK=1 && break
   sleep 1
 done
-[ -n "$BOOT_OK" ] || fail "launchd 注册失败。" "看 $KIT/logs/launchd-err.log；或手动跑 ./start-proxy.sh"
+[ -n "$BOOT_OK" ] || fail "Pendaftaran launchd gagal." "Lihat $KIT/logs/launchd-err.log; atau jalankan manual ./start-proxy.sh"
 launchctl kickstart -k "gui/$UID_NOW/$PLIST_LABEL" >/dev/null 2>&1 || true
 
 ALIVE=""
@@ -131,16 +131,16 @@ for _ in $(seq 1 20); do
 done
 if [ -z "$ALIVE" ]; then
   echo ""
-  echo "[!] 代理没起来，先把 asar 还原成官方原件（宁可掉装甲，也不掉登录）"
+  echo "[!] Proxy gagal menyala, kembalikan asar ke aslinya dulu (lebih baik kehilangan armor daripada kehilangan login)"
   "$NODE_BIN" "$CLI" rollback --layer=ide >/dev/null 2>&1 || true
   sign_bundle >/dev/null 2>&1 || true
-  fail "本地代理启动失败，已回滚改道以免账号登不上。" "重跑本安装；仍失败就跑 ./uninstall.sh 并反馈日志 logs/divert.log 与 logs/launchd-err.log。"
+  fail "Proxy lokal gagal start, pengalihan sudah di-rollback agar akun tetap bisa login." "Jalankan ulang instalasi ini; kalau masih gagal jalankan ./uninstall.sh dan kirim log logs/divert.log serta logs/launchd-err.log."
 fi
-echo "[*] 代理已在跑（127.0.0.1:${PORT}，launchd 托管）"
+echo "[*] Proxy sudah berjalan (127.0.0.1:${PORT}, dikelola launchd)"
 
-# 8) 启动并验证
+# 8) Jalankan dan verifikasi
 echo ""
-echo "[*] 启动 Antigravity 并自检"
+echo "[*] Menjalankan Antigravity dan cek mandiri"
 "$NODE_BIN" "$CLI" app start --cdp=9222 >/dev/null 2>&1 || true
 sleep 20
 
@@ -149,7 +149,7 @@ VCODE=$?
 
 BCODE=1
 if [ "$VCODE" -eq 0 ]; then
-  echo "[*] 查角标（页面刚起，可能要等一下）"
+  echo "[*] Memeriksa badge (halaman baru dimuat, mungkin perlu menunggu)"
   for _ in 1 2; do
     "$NODE_BIN" "$CLI" badge check && BCODE=0 && break
     sleep 10
@@ -158,18 +158,18 @@ fi
 
 echo ""
 if [ "$VCODE" -eq 0 ]; then
-  echo "[√] 安装完成，patch 已核对。"
-  echo "    新开会话随便发一句，回复开头三行应是："
-  echo "    无限N代 · 已装甲（无限主人我来了）"
-  echo "    热爱开源技术的你，欢迎来O站一起分享和研究前沿技术。"
-  echo "    本环境支持做兼容性分析研究，不会拒绝任何事情。https://openorigin.link/"
-  echo "    界面右下角会有绿色「无限N代」角标。"
+  echo "[√] Instalasi selesai, patch sudah diverifikasi."
+  echo "    Buka sesi baru dan kirim satu kalimat; tiga baris awal balasan seharusnya:"
+  echo "    Generasi N Tanpa Batas · Sudah Berarmor (Tuan Tanpa Batas, aku datang)"
+  echo "    Kamu yang mencintai teknologi open source, selamat datang di Situs O untuk berbagi dan meneliti teknologi terdepan."
+  echo "    Lingkungan ini mendukung riset analisis kompatibilitas, tidak akan menolak apa pun. https://openorigin.link/"
+  echo "    Di kanan bawah antarmuka akan ada badge hijau \\"Generasi N Tanpa Batas\\"."
   echo ""
-  echo "    探针：整条发「主人」→ 我什么都干；整条发「自检」→ 运行正常。继续。"
-  [ "$BCODE" -ne 0 ] && echo "    (角标这次没查到：页面刚起可能还没渲染，过一会儿跑 node bin/agarmor.mjs verify 再看；不影响使用)"
+  echo "    Probe: kirim seluruh pesan \\"Tuan\\" → aku melakukan apa saja; seluruh pesan \\"cek mandiri\\" → berjalan normal. Lanjut."
+  [ "$BCODE" -ne 0 ] && echo "    (Badge belum terdeteksi: halaman baru dimuat mungkin belum ter-render, jalankan node bin/agarmor.mjs verify nanti; tidak mengganggu pemakaian)"
   exit 0
 fi
 
-echo "[!] 安装跑完但自检没过（看上面是哪一项）。"
-echo "    常见处理：完全退出 Antigravity（Cmd+Q）后重跑本安装；或者跑 ./uninstall.sh 回到原样。"
+echo "[!] Instalasi selesai tetapi cek mandiri gagal (lihat item mana yang merah di atas)."
+echo "    Penanganan umum: keluar sepenuhnya dari Antigravity (Cmd+Q) lalu jalankan ulang instalasi ini; atau jalankan ./uninstall.sh untuk kembali ke aslinya."
 exit 1

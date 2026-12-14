@@ -13,13 +13,13 @@ export function run(cfg, { flags, rest }) {
   }
   if (sub === 'disarm') {
     const p = ruleFile(cfg)
-    if (!exists(p)) { log.warn('规则文件不存在'); return EXIT.ACTION }
+    if (!exists(p)) { log.warn('file aturan tidak ada'); return EXIT.ACTION }
     const t = readText(p)
-    if (!t.startsWith(MARKER)) { log.warn('没有我们的标记，未改'); return EXIT.OK }
-    log.info('摘除 ' + p + '（整份由我们写入，直接清空回备份更准）')
-    if (!flags.apply) { log.warn('dry-run；加 --apply'); return EXIT.ACTION }
+    if (!t.startsWith(MARKER)) { log.warn('tidak ada marker kita, tidak diubah'); return EXIT.OK }
+    log.info('mencabut ' + p + ' (seluruhnya ditulis kita, mengosongkan lalu kembali ke backup lebih akurat)')
+    if (!flags.apply) { log.warn('dry-run; tambahkan --apply'); return EXIT.ACTION }
     atomicWrite(p, '')
-    log.ok('已摘除')
+    log.ok('sudah dicabut')
     return EXIT.OK
   }
   log.error('rules <audit|disarm>')

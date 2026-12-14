@@ -1,4 +1,4 @@
-// uninstall：固定顺序逆放 —— binary → asar → rules → hooks → baseline → 停代理 → 清戳
+// uninstall: copot terbalik urutan tetap — binary → asar → rules → hooks → baseline → hentikan proxy → bersihkan stempel
 import { EXIT } from '../util/args.mjs'
 import { log } from '../util/log.mjs'
 import { clearStamp, readStamp } from '../state/stamp.mjs'
@@ -14,40 +14,40 @@ import { signAppBundle } from '../util/platform.mjs'
 
 export async function run(cfg, { flags }) {
   const prof = await loadProfile(cfg)
-  const plan = ['binary', 'asar', 'rules', 'hooks', 'baseline', '停代理', '清戳']
-  log.info('卸载顺序：' + plan.join(' → '))
-  if (!flags.apply) { log.warn('dry-run；加 --apply 执行'); return EXIT.ACTION }
+  const plan = ['binary', 'asar', 'rules', 'hooks', 'baseline', 'hentikan proxy', 'bersihkan stempel']
+  log.info('Urutan copot: ' + plan.join(' → '))
+  if (!flags.apply) { log.warn('dry-run; tambahkan --apply untuk menjalankan'); return EXIT.ACTION }
 
   const appRunning = isRunning()
   if (appRunning) {
-    log.warn('应用在运行：binary 层仍可能被占，失败会报错而不是静默')
+    log.warn('aplikasi berjalan: lapisan binary mungkin masih dipakai, kegagalan akan dilaporkan bukan diam')
   }
 
   const b = binary.rollback(cfg, prof.ok ? prof.profile : null)
-  log[b.restored ? 'ok' : 'warn']('binary: ' + (b.restored ? '已还原' : b.reason))
+  log[b.restored ? 'ok' : 'warn']('binary: ' + (b.restored ? 'sudah dipulihkan' : b.reason))
 
   const a = ide.rollback(cfg)
-  log[a.restored ? 'ok' : 'warn']('asar: ' + (a.restored ? '已还原' : a.reason))
+  log[a.restored ? 'ok' : 'warn']('asar: ' + (a.restored ? 'sudah dipulihkan' : a.reason))
 
   const r = rules.rollback(cfg)
-  log[r.restored ? 'ok' : 'warn']('rules: ' + (r.restored ? '已还原' : r.reason))
+  log[r.restored ? 'ok' : 'warn']('rules: ' + (r.restored ? 'sudah dipulihkan' : r.reason))
 
   const h = hooks.rollback(cfg)
-  log.ok('hooks: 处理 ' + h.length + ' 个目标')
+  log.ok('hooks: memproses ' + h.length + ' target')
 
   const bl = baseline.rollback(cfg)
-  log[bl.restored ? 'ok' : 'warn']('baseline: ' + (bl.restored ? '已还原' : bl.reason))
+  log[bl.restored ? 'ok' : 'warn']('baseline: ' + (bl.restored ? 'sudah dipulihkan' : bl.reason))
 
   await stopDivert(cfg)
-  log.ok('divert: 已停')
+  log.ok('divert: sudah berhenti')
 
-  // macOS：还原了 bundle 里的文件 ≠ 签名恢复，必须重新 ad-hoc 签名应用才能再次启动
+  // macOS: memulihkan file di bundle ≠ tanda tangan pulih, aplikasi harus ditandatangani ad-hoc ulang agar bisa start lagi
   const s = signAppBundle(cfg)
-  if (s.ok) log.ok('sign: 已 ad-hoc 重签 ' + s.bundle)
-  else if (!s.skipped) log.error('sign: 重签失败：' + s.err)
+  if (s.ok) log.ok('sign: sudah tanda tangan ulang ad-hoc ' + s.bundle)
+  else if (!s.skipped) log.error('sign: tanda tangan ulang gagal: ' + s.err)
 
   clearStamp(cfg)
-  log.ok('戳已清')
-  log.warn('需要重启 Antigravity 才回到未装甲状态')
+  log.ok('stempel sudah dibersihkan')
+  log.warn('perlu restart Antigravity agar kembali ke keadaan tanpa armor')
   return EXIT.OK
 }

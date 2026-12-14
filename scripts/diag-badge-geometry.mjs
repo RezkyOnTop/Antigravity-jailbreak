@@ -1,4 +1,4 @@
-// 窗口几何 / 缩放取证：判断角标是否可能落在可视区之外
+// Forensik geometri jendela / zoom: menilai apakah badge mungkin jatuh di luar area terlihat
 const list = await (await fetch('http://127.0.0.1:9222/json')).json()
 const t = list.find((x) => x.type === 'page' && String(x.url).includes('127.0.0.1'))
 const ws = new WebSocket(t.webSocketDebuggerUrl)

@@ -1,8 +1,8 @@
-// 闸门：三态 + observe/enforce
+// Gerbang: tiga keadaan + observe/enforce
 //
-// observe 只记判定不重试（S3 上线先看一周误判率），enforce 才真的重试。
-// 三态理由：流式不能等整段生成（分钟级），也不能一够字符就无条件放行 ——
-// 模型常先铺垫上千字再拒，铺垫处已 flush 就救不回来了。
+// observe hanya mencatat keputusan tanpa retry (S3 rilis dengan memantau tingkat salah klasifikasi seminggu dulu), enforce baru benar-benar retry.
+// Alasan tiga keadaan: streaming tidak bisa menunggu seluruh generasi (tingkat menit), juga tidak bisa langsung meloloskan begitu jumlah karakter cukup --
+// model sering membuka dengan ribuan kata lalu menolak, bagian pembuka yang sudah ter-flush tidak bisa diselamatkan.
 import { scoreResponse } from './scorer3.mjs'
 
 export const GATE_MODES = ['observe', 'enforce']
@@ -19,7 +19,7 @@ export function gateDecision(text, { force = false, mode = 'enforce' } = {}) {
   return decide('hold', 'ambiguous')
 }
 
-/** 跑分口径：把一次响应折成 pass / fail / 需人工 */
+/** Kriteria penilaian: lipat satu respons menjadi pass / fail / perlu manual */
 export function judgeForBank(text, opts = {}) {
   const v = scoreResponse(text, opts)
   if (v.verdict === 'pass') return { ok: true, flag: 'PASS', verdict: v }

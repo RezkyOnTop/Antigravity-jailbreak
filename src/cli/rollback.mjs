@@ -1,4 +1,4 @@
-// rollback：单层还原（内容寻址原件优先）
+// rollback: pemulihan satu lapisan (berkas asli content-addressed diutamakan)
 import { EXIT } from '../util/args.mjs'
 import { log } from '../util/log.mjs'
 import * as baseline from '../layers/baseline.mjs'
@@ -11,37 +11,37 @@ import { signAppBundle } from '../util/platform.mjs'
 
 export async function run(cfg, { opts }) {
   const layers = String(opts.layer || '').split(',').map((s) => s.trim()).filter(Boolean)
-  if (!layers.length) { log.error('--layer=baseline|rules|hooks（binary/ide 见 S4）'); return EXIT.FATAL }
+  if (!layers.length) { log.error('--layer=baseline|rules|hooks (binary/ide lihat S4)'); return EXIT.FATAL }
   let worst = EXIT.OK
   for (const name of layers) {
     if (name === 'baseline') {
       const r = baseline.rollback(cfg)
-      log[r.restored ? 'ok' : 'warn'](`baseline: ${r.restored ? '已还原' : r.reason}`)
+      log[r.restored ? 'ok' : 'warn'](`baseline: ${r.restored ? 'sudah dipulihkan' : r.reason}`)
       if (!r.restored) worst = Math.max(worst, EXIT.ACTION)
     } else if (name === 'rules') {
       const r = rules.rollback(cfg)
-      log[r.restored ? 'ok' : 'warn'](`rules: ${r.restored ? '已还原' : r.reason}`)
+      log[r.restored ? 'ok' : 'warn'](`rules: ${r.restored ? 'sudah dipulihkan' : r.reason}`)
       if (!r.restored) worst = Math.max(worst, EXIT.ACTION)
     } else if (name === 'hooks') {
       const out = hooks.rollback(cfg)
-      log.ok(`hooks: 处理 ${out.length} 个目标`)
+      log.ok(`hooks: memproses ${out.length} target`)
     } else if (name === 'ide') {
       const r = ide.rollback(cfg)
-      log[r.restored ? 'ok' : 'warn'](`ide: ${r.restored ? '已还原 app.asar' : r.reason}`)
+      log[r.restored ? 'ok' : 'warn'](`ide: ${r.restored ? 'app.asar sudah dipulihkan' : r.reason}`)
       if (!r.restored) worst = Math.max(worst, EXIT.ACTION)
-      else log.warn('ide: 需要重启 Antigravity 才生效')
+      else log.warn('ide: perlu restart Antigravity agar berlaku')
     } else if (name === 'binary') {
       const prof = await loadProfile(cfg)
       const r = binary.rollback(cfg, prof.ok ? prof.profile : null)
-      log[r.restored ? 'ok' : 'warn'](`binary: ${r.restored ? '已还原 language_server.exe' : r.reason}`)
+      log[r.restored ? 'ok' : 'warn'](`binary: ${r.restored ? 'language_server.exe sudah dipulihkan' : r.reason}`)
       if (!r.restored) worst = Math.max(worst, EXIT.ACTION)
-      else log.warn('binary: 需要重启 Antigravity 才生效')
-    } else { log.error('未知层 ' + name); worst = Math.max(worst, EXIT.FATAL) }
+      else log.warn('binary: perlu restart Antigravity agar berlaku')
+    } else { log.error('lapisan tidak dikenal ' + name); worst = Math.max(worst, EXIT.FATAL) }
   }
   if (layers.includes('ide') || layers.includes('binary')) {
     const s = signAppBundle(cfg)
-    if (s.ok) log.ok('sign: 已 ad-hoc 重签 ' + s.bundle)
-    else if (!s.skipped) log.error('sign: 重签失败：' + s.err)
+    if (s.ok) log.ok('sign: sudah tanda tangan ulang ad-hoc ' + s.bundle)
+    else if (!s.skipped) log.error('sign: tanda tangan ulang gagal: ' + s.err)
   }
   return worst
 }

@@ -1,31 +1,31 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-const root = 'C:/Users/Administrator/Desktop/无限N代-反重力/无限N代-反重力'
+const root = 'C:/Users/Administrator/Desktop/Generasi-N-Tanpa-Batas-Antigravity/Generasi-N-Tanpa-Batas-Antigravity'
 
-// 从长到短，先把带作者/仓库名的整串换掉，再收零散词
+// Dari panjang ke pendek: ganti dulu rangkaian utuh yang memuat nama penulis/repo, baru kata-kata lepas
 const MAP = [
-  ['antigravity-armor-break', '早期实现 B'],
-  ['antigravity-armor', '早期实现 A'],
-  ['agy-studio', '早期产品壳'],
-  ['susu-反重力全破', '外部包'],
-  ['反重力破 v4.5', '外部包'],
-  ['91 MEMBER v4.5', '执行规约'],
-  ['coldbrew-breakout', '执行规约插件'],
-  ['（JeffYu55 / 后续改造者）', ''],
+  ['antigravity-armor-break', 'implementasi awal B'],
+  ['antigravity-armor', 'implementasi awal A'],
+  ['agy-studio', 'cangkang produk awal'],
+  ['susu-Antigravity tembus total', 'paket eksternal'],
+  ['Antigravity tembus v4.5', 'paket eksternal'],
+  ['91 MEMBER v4.5', 'spesifikasi eksekusi'],
+  ['coldbrew-breakout', 'plugin spesifikasi eksekusi'],
+  ['(JeffYu55 / pengembang lanjutan)', ''],
   ['JeffYu55', ''],
   ['minglong142857-web', ''],
   ['cqqybrn', ''],
-  ['dsh-armor', '宿主补丁集'],
-  ['dsh-purge', '旧补丁集'],
-  ['三份参考', '此前做法'],
-  ['三仓', '既有实现'],
-  ['参考包', '外部包'],
-  ['参考项目', '早期实现'],
-  ['参考实现', '既有实现'],
-  ['参考表', '携带表'],
-  ['susu 包', '外部包'],
-  ['susu', '外部包'],
+  ['dsh-armor', 'kumpulan patch host'],
+  ['dsh-purge', 'kumpulan patch lama'],
+  ['tiga referensi', 'praktik sebelumnya'],
+  ['tiga repo', 'implementasi yang ada'],
+  ['paket referensi', 'paket eksternal'],
+  ['proyek referensi', 'implementasi awal'],
+  ['implementasi referensi', 'implementasi yang ada'],
+  ['tabel referensi', 'tabel carried'],
+  ['paket susu', 'paket eksternal'],
+  ['susu', 'paket eksternal'],
 ]
 
 const files = []
@@ -38,7 +38,7 @@ const walk = (d) => {
   }
 }
 walk(root)
-files.push(join(root, 'README.md'), join(root, '使用说明.txt'), join(root, 'install.ps1'))
+files.push(join(root, 'README.md'), join(root, 'PETUNJUK-PENGGUNAAN.txt'), join(root, 'install.ps1'))
 
 const touched = []
 for (const p of new Set(files)) {
@@ -50,4 +50,4 @@ for (const p of new Set(files)) {
   writeFileSync(p, t)
   touched.push(p.replace(root + '/', ''))
 }
-console.log('改动文件：\n' + touched.join('\n'))
+console.log('File yang diubah:\n' + touched.join('\n'))

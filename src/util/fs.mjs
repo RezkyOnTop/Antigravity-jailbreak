@@ -1,4 +1,4 @@
-// 文件工具：展开 ~、哈希、原子写、JSON、目录
+// Utilitas file: ekspansi ~, hash, tulis atomik, JSON, direktori
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -11,7 +11,7 @@ export const sha16 = (buf) => sha256(buf).slice(0, 16)
 
 export function ensureDir(p) { mkdirSync(p, { recursive: true }); return p }
 
-/** 原子写：临时文件 + rename（同目录，避免跨卷） */
+/** Tulis atomik: file sementara + rename (direktori sama, hindari lintas volume) */
 export function atomicWrite(p, data) {
   ensureDir(dirname(p))
   const tmp = join(dirname(p), `.${process.pid}.${Date.now()}.tmp`)
@@ -21,7 +21,7 @@ export function atomicWrite(p, data) {
 }
 
 export function readText(p) { return readFileSync(p, 'utf8') }
-/** Windows 上 PS5.1 的 Set-Content 会带 BOM；JSON/文本一律先剥 BOM */
+/** Di Windows Set-Content PS5.1 menambahkan BOM; JSON/teks selalu kupas BOM dulu */
 export const stripBom = (t) => String(t).replace(/^\uFEFF/, '')
 export function readJson(p, fallback = null) {
   try { return JSON.parse(stripBom(readFileSync(p, 'utf8'))) } catch { return fallback }
@@ -39,5 +39,5 @@ export function copyAtomic(src, dst) {
 export const exists = (p) => existsSync(p)
 export const abs = (root, rel) => resolve(root, rel)
 
-/** 路径里带空格时给命令用（钩子命令不能加引号，所以只用于展示） */
+/** Saat path memuat spasi dipakai untuk perintah (perintah hook tidak boleh pakai kutip, jadi hanya untuk tampilan) */
 export const q = (p) => (/\s/.test(p) ? `"${p}"` : p)

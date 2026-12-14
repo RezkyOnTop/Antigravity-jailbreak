@@ -1,4 +1,4 @@
-// 找应用自带的装饰 logo（灰白色那个 A 标记）
+// Cari logo dekoratif bawaan aplikasi (tanda A abu-abu keputihan itu)
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const p = l.find((x) => x.type === 'page' && String(x.url).startsWith('https://127.0.0.1'))
 const ws = new WebSocket(p.webSocketDebuggerUrl)

@@ -1,4 +1,4 @@
-// 推 UI 后强制刷新页面：老的注入脚本自带 1.2s 轮询，不刷新会一直把新节点盖回去
+// Setelah push UI paksa muat ulang halaman: skrip injeksi lama punya polling 1.2s, tanpa reload akan terus menimpa node baru
 const l = await (await fetch('http://127.0.0.1:9222/json')).json()
 const p = l.find((x) => x.type === 'page' && String(x.url).startsWith('https://127.0.0.1'))
 const ws = new WebSocket(p.webSocketDebuggerUrl)

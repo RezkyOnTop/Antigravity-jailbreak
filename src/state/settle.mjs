@@ -1,4 +1,4 @@
-// 重打冷却窗：verify 失败后一段时间内不再重打，避免抖动刷写
+// Jendela pendinginan penambalan ulang: setelah verify gagal, jangan tambal lagi untuk sementara, menghindari tulis bergetar
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { atomicWrite, ensureDir } from '../util/fs.mjs'

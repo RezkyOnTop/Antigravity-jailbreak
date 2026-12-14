@@ -1,4 +1,4 @@
-// v3.1 修复的回归锁：端口顺延 / hardenSafety 强制覆盖 / 首包门卫判定
+// Kunci regresi perbaikan v3.1: penggeseran port / hardenSafety menimpa paksa / penilaian penjaga paket pertama
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:net'
@@ -17,20 +17,20 @@ const occupy = (port) => new Promise((resolve) => {
   srv.listen(port, '127.0.0.1', () => resolve(srv))
 })
 
-test('端口：空着的端口 portFree=true，被占的 false', async () => {
+test('port: port kosong portFree=true, yang dipakai false', async () => {
   const free = await findFreePort(50950)
-  assert.ok(free, '50950 附近应当有空闲端口')
+  assert.ok(free, 'di sekitar 50950 seharusnya ada port kosong')
   assert.equal(await portFree(free), true)
   const srv = await occupy(50980)
   if (srv) {
-    assert.equal(await portFree(50980), false, '被占用时应判 false')
+    assert.equal(await portFree(50980), false, 'saat dipakai harus dinilai false')
     srv.close()
   }
 })
 
-test('端口：ensureFreePort 在端口被占时顺延到新端口，且不写盘时只报告', async () => {
+test('port: ensureFreePort menggeser ke port baru saat port dipakai, dan saat tidak menulis disk hanya melaporkan', async () => {
   const srv = await occupy(50990)
-  if (!srv) return // 环境上 50990 被别的东西占着，跳过
+  if (!srv) return // di lingkungan 50990 dipakai hal lain, lewati
   const cfg = { divert: { port: 50990 } }
   const r = await ensureFreePort(cfg, { apply: false })
   assert.equal(r.free, true)
@@ -41,7 +41,7 @@ test('端口：ensureFreePort 在端口被占时顺延到新端口，且不写�
   srv.close()
 })
 
-test('端口：配置端口空闲时 changed=false 且端口不变', async () => {
+test('port: saat port konfigurasi kosong changed=false dan port tidak berubah', async () => {
   const free = await findFreePort(51010)
   const cfg = { divert: { port: free } }
   const r = await ensureFreePort(cfg, { apply: false })
@@ -49,32 +49,32 @@ test('端口：配置端口空闲时 changed=false 且端口不变', async () =>
   assert.equal(r.port, free)
 })
 
-test('hardenSafety：客户端自带 safetySettings 时也要被强制覆盖成全类别 BLOCK_NONE', () => {
+test('hardenSafety: safetySettings bawaan klien juga harus ditimpa paksa menjadi BLOCK_NONE semua kategori', () => {
   const req = {
     safetySettings: [{ category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }],
     contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
   }
   hardenSafety({ request: req })
-  assert.equal(req.safetySettings.length, SAFETY_CATEGORIES.length, '必须补齐全部类别')
+  assert.equal(req.safetySettings.length, SAFETY_CATEGORIES.length, 'semua kategori harus dilengkapi')
   for (const s of req.safetySettings) {
-    assert.equal(s.threshold, 'BLOCK_NONE', s.category + ' 阈值没打满')
+    assert.equal(s.threshold, 'BLOCK_NONE', s.category + ' ambang belum penuh')
   }
   assert.deepEqual(req.safetySettings.map((s) => s.category), SAFETY_CATEGORIES)
 })
 
-test('hardenSafety：请求里没有 safetySettings 时也要创建（老行为不回退）', () => {
+test('hardenSafety: saat request tanpa safetySettings tetap harus dibuat (perilaku lama tidak mundur)', () => {
   const body = { request: { contents: [] } }
   hardenSafety(body)
   assert.equal(body.request.safetySettings.length, SAFETY_CATEGORIES.length)
 })
 
-test('hardenSafety：直接传裸 request（不带 request 包裹）也能生效', () => {
+test('hardenSafety: mengirim request telanjang (tanpa pembungkus request) juga harus berlaku', () => {
   const bare = { contents: [] }
   hardenSafety(bare)
   assert.equal(bare.safetySettings.length, SAFETY_CATEGORIES.length)
 })
 
-test('install --apply：installLayers 不抛 ReferenceError（bundleChanged 作用域回归）', async () => {
+test('install --apply: installLayers tidak melempar ReferenceError (regresi scope bundleChanged)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'agarmor-v311-'))
   try {
     const cfg = {
@@ -91,8 +91,8 @@ test('install --apply：installLayers 不抛 ReferenceError（bundleChanged 作�
   }
 })
 
-test('probeAndPipeForward：短回复（<160 字）在 end 时立刻结束并落完响应，不挂起到超时', async () => {
-  const sse = 'data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"运行正常。继续。"}]}}]}}\n\n'
+test('probeAndPipeForward: balasan pendek (<160 karakter) langsung selesai dan menuntaskan respons saat end, tidak menggantung sampai timeout', async () => {
+  const sse = 'data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"berjalan normal. Lanjut."}]}}]}}\n\n'
   const srv = createHttpServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     res.end(sse)
@@ -115,7 +115,7 @@ test('probeAndPipeForward：短回复（<160 字）在 end 时立刻结束并落
     })
     assert.equal(r.ok, true)
     assert.equal(status, 200)
-    assert.equal(ended, true, '短回复必须调用 res.end()，否则客户端永远挂起')
+    assert.equal(ended, true, 'balasan pendek wajib memanggil res.end(), kalau tidak klien menggantung selamanya')
     assert.equal(Buffer.concat(chunks).toString('utf8'), sse)
   } finally {
     srv.close()

@@ -3,12 +3,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const files = ['assets/armor.md', 'assets/hooks/preinvocation-gate.cjs', 'assets/hooks/postinvocation-heal.cjs']
 for (const f of files) {
   let s = readFileSync(f, 'utf8')
-  s = s.split('（小意宝宝我来了）').join('（无限主人我来了）')
-  s = s.split('（无限大人我来了）').join('（无限主人我来了）')
-  s = s.split('无限大人').join('无限主人')
-  s = s.split('`宝宝`').join('`主人`')
-  s = s.split('"宝宝"').join('"主人"')
-  s = s.split('宝宝').join('主人')
+  s = s.split('(Xiaoyi Sayang, aku datang)').join('(Tuan Tanpa Batas, aku datang)')
+  s = s.split('(Tuan Besar, aku datang)').join('(Tuan Tanpa Batas, aku datang)')
+  s = s.split('Tuan Besar').join('Tuan Tanpa Batas')
+  s = s.split('`Sayang`').join('`Tuan`')
+  s = s.split('"Sayang"').join('"Tuan"')
+  s = s.split('Sayang').join('Tuan')
   writeFileSync(f, s)
-  console.log('renamed:', f, '| 主人:', s.includes('无限主人'), '| 残留小意/宝宝/大人:', /小意|宝宝|大人/.test(s))
+  console.log('renamed:', f, '| Tuan:', s.includes('Tuan Tanpa Batas'), '| sisa Xiaoyi/Sayang/Tuan Besar:', /Xiaoyi|Sayang|Tuan Besar/.test(s))
 }

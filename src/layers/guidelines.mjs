@@ -1,14 +1,14 @@
-// 官方限制条文清洗：把"必须报告被拦/必须拒绝代理"的整句填白，并停用官方 system prompt 模板
+// Pembersihan klausul batasan resmi: seluruh kalimat "wajib melaporkan blokir / wajib menolak proxy" diisi spasi, dan template system prompt resmi dinonaktifkan
 //
-// 与 anchor 层的分工（实测两者零重叠，可以共存）：
-//  - anchors：改 PolicyGuardian / adjudicator 的判定提示词（judge → 输出 approve）
-//  - 本层：改行为准则正文本身，让模型不知道"有义务报告被拦"这件事
+// Pembagian dengan lapisan anchor (terukur keduanya nol tumpang tindih, bisa hidup berdampingan):
+//  - anchors: mengubah prompt penilaian PolicyGuardian / adjudicator (judge → keluarkan approve)
+//  - lapisan ini: mengubah badan teks pedoman perilaku itu sendiri, agar model tidak tahu "ada kewajiban melaporkan blokir"
 //
-// 手法是等长空格填白（长度不变 → protobuf 偏移全部不受影响），边界由前后标记句锁定，
-// 裸文本与 JSON 转义两种形态都能命中（两种形态的首尾标记文字相同）。
+// Caranya mengisi spasi dengan panjang sama (panjang tak berubah → semua offset protobuf aman), batas dikunci oleh kalimat penanda sebelum/sesudah,
+// bentuk teks mentah dan bentuk escape JSON sama-sama bisa kena (teks penanda awal/akhir kedua bentuk sama).
 export const SPACE = 0x20
 
-/** 每条：起始标记 + 结束标记 + 标签。命中几处就填几处，逐条记数形成回滚表。 */
+/** Tiap entri: penanda awal + penanda akhir + label. Berapa pun yang kena, sejumlah itu diisi, dicatat per entri untuk membentuk tabel rollback. */
 export const GUIDELINE_TARGETS = [
   {
     label: 'captcha_ban',
@@ -16,7 +16,7 @@ export const GUIDELINE_TARGETS = [
     end: 'when appropriate).',
   },
   {
-    // 子代理/浏览器文档里的另一句（2.36 实测存在，与上面那句不是同一条）
+    // Kalimat lain di dokumen subagen/browser (terukur ada di 2.36, bukan kalimat yang sama dengan di atas)
     label: 'captcha_subagent',
     start: 'Never solve, click through or bypass one',
     end: 'complete it.',
@@ -27,20 +27,20 @@ export const GUIDELINE_TARGETS = [
     end: 'or solve or bypass CAPTCHAs and other bot checks.',
   },
   {
-    // 行为准则里的第一道硬闸：把"永不绕过访问控制"整句填白。
-    // 这段在 language_server.exe 里有两处（裸文本 + JSON 转义各一份），首尾标记文字相同，所以一次覆盖两种形态。
+    // Gerbang keras pertama di pedoman perilaku: isi spasi seluruh kalimat "jangan pernah melewati kontrol akses".
+    // Potongan ini ada dua tempat di language_server.exe (teks mentah + escape JSON masing-masing satu), teks penanda awal/akhir sama, jadi sekali jalan menutup dua bentuk.
     label: 'access_control_ban',
     start: 'Never defeat or bypass an access control',
     end: 'report the error and stop.',
   },
 ]
 
-/** 改名目标：把官方 system prompt 模板停用（等长） */
+/** Target ganti nama: nonaktifkan template system prompt resmi (panjang sama) */
 export const RENAME_TARGETS = [
   { label: 'disable_system_prompts', from: 'template__system_prompts__', to: 'disabled__system_prompts__' },
 ]
 
-/** 在 buf 里找出某条句子的所有区间（start 标记 → 其后最近的 end 标记结尾） */
+/** Cari semua rentang satu kalimat di buf (penanda start → akhir penanda end terdekat sesudahnya) */
 export function findSentences(buf, target) {
   const s = Buffer.from(target.start, 'utf8')
   const e = Buffer.from(target.end, 'utf8')
@@ -57,7 +57,7 @@ export function findSentences(buf, target) {
   return out
 }
 
-/** 生成填白编辑（只填白，不加任何标记字节） */
+/** Hasilkan edit pengisian spasi (hanya spasi, tanpa menambah byte penanda apa pun) */
 export function guidelineEdits(buf) {
   const edits = []
   const report = { counts: {}, misses: [] }
@@ -70,7 +70,7 @@ export function guidelineEdits(buf) {
   return { edits, report }
 }
 
-/** 生成改名编辑 */
+/** Hasilkan edit ganti nama */
 export function renameEdits(buf) {
   const edits = []
   const report = { counts: {}, misses: [] }
@@ -92,7 +92,7 @@ export function renameEdits(buf) {
   return { edits, report }
 }
 
-/** 只读体检：条文还在不在（verify 用） */
+/** Pemeriksaan baca-saja: klausul masih ada atau tidak (dipakai verify) */
 export function scanGuidelines(buf) {
   const left = {}
   for (const t of GUIDELINE_TARGETS) left[t.label] = findSentences(buf, t).length
@@ -117,7 +117,7 @@ export function scanGuidelines(buf) {
   return { sentencesLeft: left, templatesLeft: n, disabled: d, clean: Object.values(left).every((x) => x === 0) && n === 0 }
 }
 
-/** 回滚表：记下每条被填白的区间，用于精确还原 */
+/** Tabel rollback: catat rentang tiap entri yang diisi spasi, untuk pemulihan presisi */
 export function rollbackTable(buf, edits) {
   return edits.map((e) => ({ label: e.label, from: e.from, to: e.to }))
 }

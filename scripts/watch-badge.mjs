@@ -1,4 +1,4 @@
-// 只盯应用页面，按时采样角标是否还在
+// Pantau hanya halaman aplikasi, ambil sampel berkala apakah badge masih ada
 const N = Number(process.argv[2] || 8)
 const MS = Number(process.argv[3] || 3000)
 

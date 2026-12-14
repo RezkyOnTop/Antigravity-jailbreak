@@ -1,4 +1,4 @@
-// 像素级取证：截当前页存 PNG，并打印角标 rect
+// Bukti tingkat piksel: tangkap halaman aktif jadi PNG, sekaligus cetak rect badge
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'

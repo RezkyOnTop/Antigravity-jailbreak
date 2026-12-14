@@ -1,4 +1,4 @@
-// 戳：版本 + 各层内容哈希 + 时间。aligned 只能由 verify 全绿产生。
+// Stempel: versi + hash isi tiap lapisan + waktu. aligned hanya bisa dihasilkan verify yang hijau semua.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { readJson, writeJson } from '../util/fs.mjs'

@@ -1,4 +1,4 @@
-// 探活：落盘 exe/asar 之后必须能证明宿主还活着、且 LS 连的是 divert
+// Cek hidup: setelah exe/asar ditulis ke disk harus bisa membuktikan host masih hidup, dan LS terhubung ke divert
 import { execFileSync } from 'node:child_process'
 import { IS_MAC, shortName } from '../util/platform.mjs'
 
@@ -30,7 +30,7 @@ export function listening(port) {
   } catch (e) { return { listening: false, error: e.message } }
 }
 
-/** 一条最小请求：能拿到 200 或 401（鉴权错）都说明通道在 */
+/** Satu permintaan minimal: dapat 200 atau 401 (salah autentikasi) berarti kanal hidup */
 export async function probeHttp(url, { timeoutMs = 8000 } = {}) {
   const ac = new AbortController()
   const t = setTimeout(() => ac.abort(), timeoutMs)

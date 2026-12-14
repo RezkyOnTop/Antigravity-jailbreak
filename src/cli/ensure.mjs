@@ -1,4 +1,4 @@
-// ensure：幂等自愈。分支表见架构 §7，一字不许改。
+// ensure: penyembuhan mandiri idempoten. Tabel cabang lihat arsitektur §7, tidak boleh diubah satu kata pun.
 import { existsSync, readFileSync } from 'node:fs'
 import { EXIT } from '../util/args.mjs'
 import { log } from '../util/log.mjs'
@@ -23,94 +23,94 @@ export function run(cfg, { flags }) {
   const rows = []
 
   if (cooling(cfg) && !flags.force) {
-    log.warn(`冷却窗内还剩 ${Math.ceil(remainingMs(cfg) / 1000)}s（--force 可越过）`)
+    log.warn(`masih dalam jendela pendinginan ${Math.ceil(remainingMs(cfg) / 1000)}s (--force bisa melewati)`)
     return EXIT.SKIP
   }
 
-  // 二进制层判定
+  // Penilaian lapisan biner
   if (!prof.ok) {
-    log.error('画像不可用: ' + prof.error)
+    log.error('profil tidak tersedia: ' + prof.error)
     worst = Math.max(worst, EXIT.ACTION)
     rows.push({ layer: 'binary', state: 'blocked:no-profile' })
   } else {
     const st = binary.status(cfg, prof.profile)
     rows.push({ layer: 'binary', state: st.pending ? 'pending:' + st.notes.join(',') : 'aligned' })
-    if (st.notes.includes('need-reanchor')) { log.error('blocked: need-reanchor（形状 foreign，不瞎打）'); worst = Math.max(worst, EXIT.ACTION) }
+    if (st.notes.includes('need-reanchor')) { log.error('blocked: need-reanchor (bentuk foreign, jangan tambal asal)'); worst = Math.max(worst, EXIT.ACTION) }
     else if (st.notes.includes('foreign-armor')) { log.error('blocked: foreign-armor'); worst = Math.max(worst, EXIT.ACTION) }
     else if (st.pending) {
       if (processRunning('language_server.exe').running && !flags.force) {
-        log.warn('binary: deferred（language_server 占着 exe，退出应用后重跑）')
+        log.warn('binary: deferred (language_server memakai exe, keluar aplikasi lalu jalankan ulang)')
         worst = Math.max(worst, EXIT.ACTION)
-      } else if (!flags.apply) { log.warn('binary: dry-run（待办 ' + st.pending + '）'); worst = Math.max(worst, EXIT.ACTION) }
+      } else if (!flags.apply) { log.warn('binary: dry-run (tertunda ' + st.pending + ')'); worst = Math.max(worst, EXIT.ACTION) }
       else {
         const r = binary.install(cfg, { apply: true, profile: prof.profile, force: Boolean(flags.force) })
-        if (r.changed) { log.ok('binary: 已自愈'); bundleChanged = true } else { log.error('binary: ' + (r.reason || '未变更')); worst = Math.max(worst, EXIT.ACTION) }
+        if (r.changed) { log.ok('binary: sudah sembuh sendiri'); bundleChanged = true } else { log.error('binary: ' + (r.reason || 'tidak berubah')); worst = Math.max(worst, EXIT.ACTION) }
       }
     }
   }
 
-  // ide 层：要点回本地就重打（写期间应用得关掉）
+  // Lapisan ide: kalau perlu kembali lokal tambal ulang (selama menulis aplikasi harus ditutup)
   {
     const st = ide.status(cfg, prof.ok ? prof.profile : null)
     rows.push({ layer: 'ide', state: st.pending ? 'pending:' + st.notes.join(',') : 'aligned' })
     if (st.pending) {
       if (processRunning('Antigravity.exe').running && !flags.force) {
-        log.warn('ide: deferred（应用在跑，--force 可越过）')
+        log.warn('ide: deferred (aplikasi berjalan, --force bisa melewati)')
         worst = Math.max(worst, EXIT.ACTION)
       } else if (!flags.apply) {
-        log.warn('ide: 待办 ' + st.notes.join(',') + '（dry-run）')
+        log.warn('ide: tertunda ' + st.notes.join(',') + ' (dry-run)')
         worst = Math.max(worst, EXIT.ACTION)
       } else {
         const r = ide.install(cfg, { apply: true, profile: prof.ok ? prof.profile : null })
-        if (r.changed) { log.ok('ide: 已自愈'); bundleChanged = true } else { log.error('ide: ' + (r.reason || '未变更')); worst = Math.max(worst, EXIT.ACTION) }
+        if (r.changed) { log.ok('ide: sudah sembuh sendiri'); bundleChanged = true } else { log.error('ide: ' + (r.reason || 'tidak berubah')); worst = Math.max(worst, EXIT.ACTION) }
       }
     }
   }
 
-  // 更新器冻结
+  // Pembekuan updater
   {
     const st = update.status(cfg)
     rows.push({ layer: 'update', state: st.pending ? 'pending:' + st.notes.join(',') : 'aligned' })
     if (st.pending) {
-      if (!flags.apply) { log.warn('update: 待冻结（dry-run）'); worst = Math.max(worst, EXIT.ACTION) }
+      if (!flags.apply) { log.warn('update: menunggu pembekuan (dry-run)'); worst = Math.max(worst, EXIT.ACTION) }
       else {
         const r = update.freeze(cfg, { apply: true })
-        if (r.ok) { log.ok('update: 已冻结'); bundleChanged = true }
+        if (r.ok) { log.ok('update: sudah dibekukan'); bundleChanged = true }
         else { log.error('update: ' + r.reason); worst = Math.max(worst, EXIT.ACTION) }
       }
     }
   }
 
-  // 清场：外来装甲残留（历史规则块 / 冲突插件目录 / 僵尸插件项）
+  // Pembersihan: sisa armor asing (blok aturan lama / direktori plugin konflik / entri plugin zombie)
   {
     const st = scrub.scan(cfg)
     rows.push({ layer: 'scrub', state: st.pending ? 'pending:' + st.pending : 'aligned' })
     if (st.pending) {
-      if (!flags.apply) { log.warn('scrub: 待清 ' + st.pending + ' 处（dry-run）'); worst = Math.max(worst, EXIT.ACTION) }
+      if (!flags.apply) { log.warn('scrub: menunggu bersih ' + st.pending + ' titik (dry-run)'); worst = Math.max(worst, EXIT.ACTION) }
       else {
         const r = scrub.install(cfg, { apply: true })
-        if (r.ok) log.ok('scrub: 已清 ' + st.pending + ' 处')
-        else { log.error('scrub: 清理失败'); worst = Math.max(worst, EXIT.ACTION) }
+        if (r.ok) log.ok('scrub: sudah bersih ' + st.pending + ' titik')
+        else { log.error('scrub: pembersihan gagal'); worst = Math.max(worst, EXIT.ACTION) }
       }
     }
   }
 
-  // 软层：pending 就重打
+  // Lapisan lunak: kalau pending tambal ulang
   for (const [name, mod] of Object.entries(SOFT)) {
     const st = mod.status(cfg, {})
     rows.push({ layer: name, state: st.pending ? 'pending:' + st.pending : 'aligned' })
     if (st.pending === 0) continue
-    if (!flags.apply) { log.warn(`${name}: 待办 ${st.pending}（dry-run）`); worst = Math.max(worst, EXIT.ACTION); continue }
+    if (!flags.apply) { log.warn(`${name}: tertunda ${st.pending} (dry-run)`); worst = Math.max(worst, EXIT.ACTION); continue }
     mod.install(cfg, { apply: true })
     const after = mod.status(cfg, {})
-    if (after.pending) { log.error(`${name}: 重打后仍 pending ${after.pending}`); worst = Math.max(worst, EXIT.ACTION) }
-    else log.ok(`${name}: 已自愈`)
+    if (after.pending) { log.error(`${name}: setelah ditambal ulang masih pending ${after.pending}`); worst = Math.max(worst, EXIT.ACTION) }
+    else log.ok(`${name}: sudah sembuh sendiri`)
   }
 
   if (flags.apply && bundleChanged) {
     const s = signAppBundle(cfg)
-    if (s.ok) log.ok('sign: 已 ad-hoc 重签 ' + s.bundle)
-    else if (!s.skipped) log.error('sign: 重签失败（应用将无法启动）：' + s.err)
+    if (s.ok) log.ok('sign: sudah tanda tangan ulang ad-hoc ' + s.bundle)
+    else if (!s.skipped) log.error('sign: tanda tangan ulang gagal (aplikasi tidak akan bisa start): ' + s.err)
   }
 
   if (flags.json) console.log(JSON.stringify({ applied: Boolean(flags.apply), rows }, null, 2))

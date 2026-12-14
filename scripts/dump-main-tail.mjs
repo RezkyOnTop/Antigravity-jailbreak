@@ -1,4 +1,4 @@
-// 打印 asar 内 dist/main.js 的尾部，确认注入块真的在文件里
+// Cetak ekor dist/main.js di dalam asar, pastikan blok injeksi benar-benar ada di file
 import { openAsar, readEntry } from '../src/host/asar/read.mjs'
 import { join } from 'node:path'
 

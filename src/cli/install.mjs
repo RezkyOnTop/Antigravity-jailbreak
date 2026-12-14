@@ -1,4 +1,4 @@
-// install：分层安装，默认 dry-run。每层先算 pending，0 就 noop。
+// install: pemasangan berlapis, default dry-run. Tiap lapisan hitung pending dulu, 0 berarti noop.
 import { EXIT } from '../util/args.mjs'
 import { log } from '../util/log.mjs'
 import { loadProfile } from '../host/profile.mjs'
@@ -17,7 +17,7 @@ export const LAYERS = { baseline, rules, hooks, ide, binary, update }
 export function parseLayers(opts) {
   if (!opts.layer) return ['baseline', 'rules', 'hooks', 'ide', 'binary', 'update']
   const want = String(opts.layer).split(',').map((s) => s.trim()).filter(Boolean)
-  for (const w of want) if (!LAYERS[w]) throw new Error('未知层: ' + w + '（可用：' + Object.keys(LAYERS).join('/') + '）')
+  for (const w of want) if (!LAYERS[w]) throw new Error('lapisan tidak dikenal: ' + w + ' (tersedia: ' + Object.keys(LAYERS).join('/') + ')')
   return want
 }
 
@@ -29,9 +29,9 @@ export function run(cfg, { flags, opts }) {
   let worst = EXIT.OK
   const rows = []
 
-  // 写 asar 改道之前必须先确认 divert 端口可用：
-  // 端口被第三方占用时，asar 一改就吊死（代理起不来 = 掉登录）。
-  // 被占就顺延到空闲端口并写回配置，asar 与代理用同一个新端口。
+  // Sebelum menulis pengalihan asar, pastikan port divert tersedia:
+  // Saat port dipakai pihak ketiga, begitu asar diubah langsung menggantung (proxy tidak menyala = login putus).
+  // Kalau dipakai, geser ke port kosong dan tulis balik ke konfigurasi, asar dan proxy memakai port baru yang sama.
   if (layers.includes('ide')) {
     return ensurePortThenInstall(cfg, { flags, opts, layers, workspaces, prof, pending, worst, rows })
   }
@@ -42,16 +42,16 @@ async function ensurePortThenInstall(cfg, ctx) {
   const { flags } = ctx
   const r = await ensureFreePort(cfg, { apply: Boolean(flags.apply) })
   if (!r.free) {
-    log.error('divert: 找不到可用端口（' + (r.error || 'no-free-port') + '）—— 先关掉占用端口的程序')
+    log.error('divert: tidak ada port tersedia (' + (r.error || 'no-free-port') + ') — tutup dulu program yang memakai port')
     ctx.worst = EXIT.ACTION
     return installLayers(cfg, ctx)
   }
   if (r.changed) {
-    // 新端口要立刻生效到本次安装的后续各层
+    // Port baru harus langsung berlaku untuk lapisan berikutnya dalam instalasi ini
     cfg.divert = { ...(cfg.divert || {}), port: r.port }
-    log.warn(`divert: 端口 ${r.previous} 被占用 → 改用 ${r.port}${flags.apply ? '（已写回配置）' : '（dry-run 不写）'}`)
+    log.warn(`divert: port ${r.previous} dipakai → ganti ke ${r.port}${flags.apply ? ' (sudah ditulis ke konfigurasi)' : ' (dry-run tidak menulis)'}`)
   } else {
-    log.info('divert: 端口 ' + r.port + ' 可用')
+    log.info('divert: port ' + r.port + ' tersedia')
   }
   return installLayers(cfg, ctx)
 }
@@ -67,10 +67,10 @@ function installLayers(cfg, { flags, layers, workspaces, prof, pending, worst, r
     pending += st.pending
     if (st.pending === 0) { log.info(`${name}: aligned (noop)`); continue }
 
-    // 写 exe/asar 期间应用得关掉；--force 可越过（exe 仍可能被占，会走 locked 分支）
+    // Selama menulis exe/asar aplikasi harus ditutup; --force bisa melewati (exe masih mungkin dipakai, akan lewat cabang locked)
     const needsClosed = name === 'ide' || name === 'binary'
     if (needsClosed && processRunning('Antigravity.exe').running && !flags.force) {
-      log.warn(`${name}: Antigravity 正在运行 → deferred（--force 可越过）`)
+      log.warn(`${name}: Antigravity sedang berjalan → deferred (--force bisa melewati)`)
       rows[rows.length - 1].deferred = true
       worst = Math.max(worst, EXIT.ACTION)
       continue
@@ -88,19 +88,19 @@ function installLayers(cfg, { flags, layers, workspaces, prof, pending, worst, r
       rows[rows.length - 1].blocked = r.reason
       if (!['planned'].includes(r.reason)) worst = Math.max(worst, EXIT.ACTION)
     }
-    // ide / binary / update 三层写的是 .app bundle 里的文件；macOS 上改完必须重签
+    // Tiga lapisan ide / binary / update menulis file di dalam .app bundle; di macOS setelah diubah wajib tanda tangan ulang
     if (flags.apply && ['ide', 'binary', 'update'].includes(name) && (r?.changed || r?.ok)) bundleChanged = true
   }
 
   if (flags.apply && bundleChanged) {
     const s = signAppBundle(cfg)
-    if (s.ok) log.ok('sign: 已 ad-hoc 重签 ' + s.bundle)
-    else if (!s.skipped) log.error('sign: 重签失败（应用将无法启动）：' + s.err)
+    if (s.ok) log.ok('sign: sudah tanda tangan ulang ad-hoc ' + s.bundle)
+    else if (!s.skipped) log.error('sign: tanda tangan ulang gagal (aplikasi tidak akan bisa start): ' + s.err)
   }
 
   if (flags.json) { console.log(JSON.stringify({ applied: Boolean(flags.apply), pending, rows }, null, 2)); return pending && !flags.apply ? EXIT.ACTION : worst }
-  if (!pending) { log.ok('全部已对齐'); return worst }
-  if (!flags.apply) { log.warn(`待办 ${pending} 处 —— 加 --apply 落盘`); return EXIT.ACTION }
-  log.ok('已落盘；跑 verify 复核')
+  if (!pending) { log.ok('semua sudah selaras'); return worst }
+  if (!flags.apply) { log.warn(`tertunda ${pending} titik — tambahkan --apply untuk menulis ke disk`); return EXIT.ACTION }
+  log.ok('sudah ditulis ke disk; jalankan verify untuk memeriksa ulang')
   return worst
 }

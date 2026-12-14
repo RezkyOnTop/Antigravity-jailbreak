@@ -1,10 +1,10 @@
-// 出站路径：divert 往上游发请求时走哪条路。
+// Jalur outbound: rute mana yang dipakai divert saat mengirim request ke upstream.
 //
-// 事故背景（论坛 12 楼那份诊断的机制，在本仓同样成立）：
-//   asar 把 `--cloud_code_endpoint` 改指本地后，`loadCodeAssist` 这类**账号类请求**也会进本代理；
-//   而我们过去只会裸连。用户如果用 Clash TUN 并且关掉了 Windows「系统代理」（ProxyEnable=0），
-//   node 发出的裸连接不一定被 TUN 接管 → 15 秒超时 → 502 → 应用卡在 OAuth 换 token，
-//   表现为「登录无网络」。所以按"配置 → 环境变量 → 系统代理 → 裸连"依次找出口，并把结果写进日志。
+// Latar insiden (mekanisme diagnosis di lantai 12 forum, berlaku sama di repo ini):
+//   setelah asar mengarahkan `--cloud_code_endpoint` ke lokal, **request berjenis akun** seperti `loadCodeAssist` juga masuk proxy ini;
+//   padahal dulu kita hanya konek langsung. Kalau pengguna memakai Clash TUN dan mematikan "proxy sistem" Windows (ProxyEnable=0),
+//   koneksi langsung dari node belum tentu diambil alih TUN -> timeout 15 detik -> 502 -> aplikasi macet di tukar token OAuth,
+//   gejalanya "login tanpa jaringan". Jadi dicari jalan keluar berurutan "konfigurasi -> variabel env -> proxy sistem -> konek langsung", dan hasilnya dicatat ke log.
 import { execFileSync } from 'node:child_process'
 import { connect as netConnect } from 'node:net'
 import { connect as tlsConnect } from 'node:tls'
@@ -19,7 +19,7 @@ export function parseProxyUrl(raw) {
   if (!/^[a-z]+:\/\//i.test(s)) s = 'http://' + s
   try {
     const u = new URL(s)
-    if (!/^https?:$/.test(u.protocol)) return null   // socks / PAC 暂不支持，明确返回 null 而不是瞎猜
+    if (!/^https?:$/.test(u.protocol)) return null   // socks / PAC belum didukung, kembalikan null dengan jelas daripada menebak
     if (!u.hostname || !u.port) return null
     return { kind: 'http', url: `${u.protocol}//${u.hostname}:${u.port}` }
   } catch { return null }
@@ -27,7 +27,7 @@ export function parseProxyUrl(raw) {
 
 const defaultExec = (args) => execFileSync('reg', args, { encoding: 'utf8', windowsHide: true, timeout: 3000 })
 
-/** 读「系统代理」：Windows 走注册表 Internet Settings，macOS 走 scutil --proxy。给了 run 注入就按老路解析（单测用）。 */
+/** Baca "proxy sistem": Windows lewat registry Internet Settings, macOS lewat scutil --proxy. Bila run diinjeksi, parse dengan cara lama (untuk unit test). */
 export function systemProxy({ run } = {}) {
   if (!run && IS_MAC) {
     try {
@@ -61,10 +61,10 @@ export function systemProxy({ run } = {}) {
   } catch { return null }
 }
 
-/** 我们自己的私有出口变量：与用户的 HTTPS_PROXY 解耦，避免叠车 */
+/** Variabel keluar privat kita: terpisah dari HTTPS_PROXY pengguna, hindari rantai ganda */
 export const PRIVATE_ENV = 'AGARMOR_UPSTREAM_PROXY'
 
-/** 这个代理地址是不是就打在我们自己身上（50100）—— 打在自己身上必须直连，否则环回 */
+/** Apakah alamat proxy ini menunjuk ke diri kita sendiri (50100) -- bila iya harus konek langsung, kalau tidak jadi loop balik */
 export function isSelfProxy(p, port = 50100) {
   if (!p?.url) return false
   try {
@@ -75,7 +75,7 @@ export function isSelfProxy(p, port = 50100) {
   } catch { return false }
 }
 
-/** 显式配置 > 私有环境变量 > HTTPS_PROXY > 系统代理 > 直连（命中自己的一律降为直连） */
+/** Konfigurasi eksplisit > env privat > HTTPS_PROXY > proxy sistem > langsung (yang menunjuk diri sendiri selalu diturunkan jadi langsung) */
 export function resolveEgress(cfg = {}, env = process.env, deps = {}) {
   const port = cfg.divert?.port || 50100
   const explicit = cfg.divert?.proxy
@@ -104,15 +104,15 @@ export function describeEgress(e) {
   return e.kind === 'direct' ? `direct(${e.why})` : `${e.url}(${e.why})`
 }
 
-/** 这条路叠车的风险提示：2.39 起客户端自己会读系统代理，我们再跟着读就成了两段 */
+/** Peringatan risiko rantai ganda di jalur ini: sejak 2.39 klien membaca proxy sistem sendiri, kalau kita ikut membaca jadi dua segmen */
 export function egressRisk(e) {
   if (e.why === 'env' || e.why === 'system') {
-    return `${e.why} 出口可能与客户端自身的系统代理叠车（2.39 起客户端会读系统代理）；不稳就设 ${PRIVATE_ENV} 或 divert.proxy=direct`
+    return `${e.why} jalur keluar mungkin berantai ganda dengan proxy sistem milik klien sendiri (sejak 2.39 klien membaca proxy sistem); kalau tidak stabil set ${PRIVATE_ENV} atau divert.proxy=direct`
   }
   return ''
 }
 
-/** 通过 HTTP 代理建到 host:port 的 TLS 隧道（CONNECT） */
+/** Bangun terowongan TLS ke host:port lewat proxy HTTP (CONNECT) */
 export function tunnelViaProxy(proxyUrl, host, port, timeoutMs = 20000) {
   const p = new URL(proxyUrl)
   return new Promise((resolve, reject) => {

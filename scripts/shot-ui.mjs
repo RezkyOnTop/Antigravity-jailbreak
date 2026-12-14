@@ -1,4 +1,4 @@
-// 截图：角标周围 + 屏幕中部（含水印），给人工看效果
+// Tangkapan layar: sekitar badge + tengah layar (termasuk watermark), untuk pemeriksaan visual manual
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'

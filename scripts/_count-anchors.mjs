@@ -1,5 +1,5 @@
-// 临时工具：统计若干候选锚在宿主 exe 里的出现次数（needles 从 JSON 文件读）
-// 用法：node scripts/_count-anchors.mjs <needles.json>
+// Alat sementara: hitung kemunculan beberapa titik jangkar kandidat di exe host (needles dibaca dari file JSON)
+// Pemakaian: node scripts/_count-anchors.mjs <needles.json>
 import { readFileSync } from 'node:fs'
 import { loadConfig } from '../src/util/paths.mjs'
 

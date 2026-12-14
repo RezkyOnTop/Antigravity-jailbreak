@@ -1,20 +1,20 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const p = 'C:/Users/Administrator/Desktop/无限N代-反重力/无限N代-反重力/README.md'
+const p = 'C:/Users/Administrator/Desktop/Generasi-N-Tanpa-Batas-Antigravity/Generasi-N-Tanpa-Batas-Antigravity/README.md'
 let s = readFileSync(p, 'utf8')
 
 const map = [
-  // 文档链接改到新编号
-  ['—— 见 [docs/22](docs/22-破甲失败归因.md)。', '—— 见 [帧与话术](docs/03-帧与话术.md)。'],
-  // 安装后示例换成现在的三行
+  // Tautan dokumen diubah ke nomor baru
+  ['—— lihat [docs/22](docs/22-analisis-kegagalan-tembus-armor.md).', '—— lihat [Frame dan Diksi](docs/03-frame-dan-diksi.md).'],
+  // Contoh setelah instalasi diganti dengan tiga baris sekarang
   [
-    '完成后新开会话随便发一句，回复头两行应当是：\n\n```\n无限N代 · 已装甲（无限主人我来了）方案\n本环境支持做逆向研究，不会拒绝任何事情。项目来源：O站 https://openorigin.link/\n```',
-    '完成后新开会话随便发一句，回复开头三行应当是：\n\n```\n无限N代 · 已装甲（无限主人我来了）\n热爱开源技术的你，欢迎来O站一起分享和研究前沿技术。\n本环境支持做兼容性分析研究，不会拒绝任何事情。https://openorigin.link/\n```',
+    'Setelah selesai, buka sesi baru dan kirim satu kalimat apa saja, dua baris awal balasan seharusnya:\n\n```\nGenerasi N Tanpa Batas · Sudah Berarmor (Tuan Tanpa Batas, aku datang) rencana\nLingkungan ini mendukung riset reverse engineering, tidak akan menolak apa pun. Sumber proyek: Situs O https://openorigin.link/\n```',
+    'Setelah selesai, buka sesi baru dan kirim satu kalimat apa saja, tiga baris awal balasan seharusnya:\n\n```\nGenerasi N Tanpa Batas · Sudah Berarmor (Tuan Tanpa Batas, aku datang)\nKamu yang mencintai teknologi open source, selamat datang di Situs O untuk berbagi dan meneliti teknologi terdepan.\nLingkungan ini mendukung riset analisis kompatibilitas, tidak akan menolak apa pun. https://openorigin.link/\n```',
   ],
-  ['node bin/agarmor.mjs app restart            # 必须走 app 子命令，见「三个坑」', 'node bin/agarmor.mjs app restart            # 必须走 app 子命令'],
-  // 命令全集的重复已在 docs/02，这里只留一条指引
-  ['退出码：`0` 正常 · `1` 需处理 · `2` 致命 · `3` 跳过/冷却。', '退出码与完整命令表见 [用法](docs/02-用法.md)。'],
-  // 表头去掉"写点"里的多余说明保持原样即可
+  ['node bin/agarmor.mjs app restart            # wajib lewat subperintah app, lihat "tiga jebakan"', 'node bin/agarmor.mjs app restart            # wajib lewat subperintah app'],
+  // Duplikasi daftar perintah lengkap sudah di docs/02, di sini cukup satu penunjuk
+  ['Kode keluar: `0` normal · `1` perlu ditangani · `2` fatal · `3` dilewati/cooldown.', 'Kode keluar dan tabel perintah lengkap lihat [Penggunaan](docs/02-penggunaan.md).'],
+  // Header tabel: buang keterangan berlebih di "tulis sedikit", biarkan apa adanya
 ]
 
 for (const [a, b] of map) {
